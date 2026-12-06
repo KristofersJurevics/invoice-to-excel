@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "invoice-to-excel"
+version = "0.1.0"
+description = "Extract invoice metadata and line items from PDFs into a clean Excel workbook."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+  "pypdf>=4.0",
+  "openpyxl>=3.1",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "reportlab>=4.0",
+]
+
+[project.scripts]
+invoice-to-excel = "invoice_to_excel.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
