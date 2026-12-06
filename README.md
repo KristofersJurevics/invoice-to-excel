@@ -11,7 +11,7 @@ Batch-extract invoice metadata, GSTIN, line items, taxes, and totals from PDF in
 
 > **Limitations:** Extraction uses regex patterns over embedded PDF text. Scanned image-only PDFs (without OCR) and unusual multi-column layouts may fail extraction and appear in the `Errors` sheet.
 
-![demo](docs/demo.gif) <!-- TODO: add screenshot/GIF -->
+![invoice-to-excel demo](docs/demo.svg)
 
 ## Install
 
