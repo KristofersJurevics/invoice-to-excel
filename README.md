@@ -37,6 +37,14 @@ Sample output:
 Extracted 2 invoice(s), 0 failed -> invoices.xlsx
 ```
 
+Add `--recursive` to include PDFs in nested year/month folders:
+
+```bash
+invoice-to-excel invoices --recursive --output invoices.xlsx --report errors.json
+```
+
+File names in the workbook and error report then include paths relative to the input folder, so invoices with the same name remain distinguishable. Without the flag, only PDFs directly in the input folder are scanned.
+
 ## Running tests
 
 ```bash

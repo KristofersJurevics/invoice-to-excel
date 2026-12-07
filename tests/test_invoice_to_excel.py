@@ -129,3 +129,55 @@ def test_examples_sample_pdfs_parse_cleanly():
     assert len(invoices) >= 2
     assert invoices[0].gstin == "29ABCDE1234F1Z5"
     assert invoices[0].total == 4720.0
+
+
+def test_recursive_scan_preserves_paths_and_default_scope(tmp_path: Path):
+    root = tmp_path / "invoices"
+    month = root / "2026" / "11"
+    month.mkdir(parents=True)
+    lines = ["Vendor: Sample", "Invoice No: INV-1", "Grand Total: 100.00"]
+    _make_pdf(root / "invoice.pdf", lines)
+    _make_pdf(month / "invoice.pdf", lines)
+    (root / "bad.pdf").write_bytes(b"not pdf")
+    (month / "bad.pdf").write_bytes(b"not pdf")
+    (month / "ignored.txt").write_text("not a PDF")
+    (month / "directory.pdf").mkdir()
+
+    invoices, errors = process_folder(root)
+    assert [i.file_name for i in invoices] == ["invoice.pdf"]
+    assert [e.file_name for e in errors] == ["bad.pdf"]
+    invoices, errors = process_folder(root, recursive=True)
+    assert [i.file_name for i in invoices] == ["2026/11/invoice.pdf", "invoice.pdf"]
+    assert [e.file_name for e in errors] == ["2026/11/bad.pdf", "bad.pdf"]
+
+
+def test_recursive_cli_exports_nested_invoices_and_error_paths(tmp_path: Path):
+    root = tmp_path / "invoices"
+    nested = root / "2026" / "11"
+    nested.mkdir(parents=True)
+    _make_pdf(nested / "invoice.pdf", [
+        "Vendor: Sample", "Invoice No: INV-1", "Grand Total: 100.00",
+        "Service | 1 | 100.00 | 100.00",
+    ])
+    (nested / "bad.pdf").write_bytes(b"not pdf")
+    output = tmp_path / "output.xlsx"
+    report = tmp_path / "errors.json"
+    assert main([str(root), "--recursive", "--output", str(output), "--report", str(report)]) == 0
+    wb = load_workbook(output)
+    try:
+        assert wb["Invoices"].cell(2, 1).value == "2026/11/invoice.pdf"
+        assert wb["Line Items"].cell(2, 1).value == "2026/11/invoice.pdf"
+        assert wb["Errors"].cell(2, 1).value == "2026/11/bad.pdf"
+    finally:
+        wb.close()
+    payload = json.loads(report.read_text())
+    assert (payload["extracted_count"], payload["error_count"]) == (1, 1)
+    assert payload["errors"][0]["file_name"] == "2026/11/bad.pdf"
+
+
+def test_recursive_cli_all_failed_and_empty_nested_folders(tmp_path: Path):
+    nested = tmp_path / "2026" / "11"
+    nested.mkdir(parents=True)
+    assert main([str(tmp_path), "--recursive", "--output", str(tmp_path / "empty.xlsx")]) == 0
+    (nested / "bad.pdf").write_bytes(b"not pdf")
+    assert main([str(tmp_path), "--recursive", "--output", str(tmp_path / "failed.xlsx")]) == 1
